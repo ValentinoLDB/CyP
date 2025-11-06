@@ -1,0 +1,47 @@
+/*Se desea modelar el funcionamiento de un banco en el cual existen 5 cajas para realizar
+pagos. Existen P personas que desean pagar. Para esto cada una selecciona la caja donde
+hay menos personas esperando, una vez seleccionada espera a ser atendido.
+NOTA: maximizando la concurrencia.*/
+
+//este no lo hice yo, asi que con cuidado
+
+const int c=5;
+chan llegada(int);
+chan listo(int);
+chan esperando[P](int);
+chan esperandoResultado[P](string);
+chan colas[C](int);
+
+process Persona[id:0..P-1]{
+    int idcaja;
+    string llegada(id);
+    receive esperando[id](idcaja);
+    send colas[idcaja](id);
+    receive esperandoResultado[id](resultado);
+}
+
+process Coordinador{
+    vector<int> totales(C,0);
+    int idP;
+    while(true){
+        receive llegada(idP);
+        while(not empty listo){
+            receive listo(idP);
+            totales[id]--;
+        }
+        minimo=getMin(totales);
+        totales[minimo]++;
+        send esperando[id](minimo);
+    }
+}
+
+process Caja[id:0..C-1]{
+    int idP;
+    string resultado;
+    while(true){
+        receive colas[id](idP);
+        resultado=procesar(idP);
+        send esperandoResultado[idP](resultado);
+        send listo(id);
+    }
+}

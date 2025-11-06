@@ -1,0 +1,52 @@
+{*Resolver con PASAJE DE MENSAJES ASINCRÓNICOS (PMA) el siguiente problema. 
+En una oficina hay tres empleados para atender a N personas que vienen a realizar un trámite. 
+Cada persona espera a que cualquier empleado atienda su trámite y le dé el resultado. 
+Cada empleado, cuando está libre atiende el siguiente pedido pendiente, y si no hay ninguno lee 
+la libreta por 5 minutos.
+Nota: existe la función resolverTrámite(solicitud) que simula que el empleado está resolviendo 
+el trámite de una persona; todos los procesos deben terminar.*}
+
+
+chan Tramites(int,texto);
+chan Resultados[N](texto);
+chan Pedido(int);
+chan Envio[3](int,texto);
+
+process Persona[id:0..N-1]{
+    texto tramite,resultado;
+    send Tramites(id,tramite);
+    receive Resultados[id](resultado);
+}
+
+process Empleado[id:0..2]{
+    texto solicitud,resultado;
+    int idP;
+    send Pedido(id);
+    receive Envio[id](idP,solicitud);
+    while(idP<>-1){
+        if(solicitud<>'VACIO'){
+            resultado=resolverTrámite(solicitud);
+            send Resultados[idP](resultado);
+        }
+        else delay(300);
+        send Pedido(id);
+        receive Envio[id](idP,solicitud);
+    }
+}
+
+process Admin{
+    int idE,idP,cont=0;
+    texto tramite;
+    while(cont<N){
+        receive Pedido(idE);
+        if(not empty (Tramites)){
+            receive Tramites(idP,tramite);
+            send Envio[idE](idP,tramite);
+            cont++;
+        }else send Envio[idE](idP,'VACIO');
+    }
+    for i:1..3{
+        receive Pedido(idE);
+        send Envio[idE](-1,tramite);
+    }
+}

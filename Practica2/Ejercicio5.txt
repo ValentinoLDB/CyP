@@ -1,0 +1,78 @@
+(*5. Se debe simular una maratón con C corredores donde en la llegada hay UNA máquinas
+expendedoras de agua con capacidad para 20 botellas. Además existe un repositor encargado
+de reponer las botellas de la máquina. Cuando los C corredores han llegado al inicio comienza
+la carrera. Cuando un corredor termina la carrera se dirigen a la máquina expendedora, espera
+su turno (respetando el orden de llegada), saca una botella y se retira. Si encuentra la máquina
+sin botellas, le avisa al repositor para que cargue nuevamente la máquina con 20 botellas; espera
+a que se haga la recarga; saca una botella y se retira. Nota: maximizar la concurrencia; mientras
+se reponen las botellas se debe permitir que otros corredores se encolen. *)
+
+sem barrera = 0;
+sem mutex = 1;
+sem espera[C] = ([C] 0);
+sem pedido = 0;
+sem ok = 0;
+int contador = 0;
+int botellas = 20;
+boolean libre = true;
+cola C;
+
+Process Corredor[id: 0..C-1]
+{
+    // Sincronización de largada
+    P(mutex);
+    contador++;
+    if(contador == C) {
+        for i = 1 to C 
+            V(barrera);
+    }
+    V(mutex);
+    P(barrera);
+    
+    // Correr carrera
+    correr();
+    
+    // Llegar a la expendedora
+    int aux;
+    P(mutex);
+    if (libre) 
+    { 
+        libre = false; 
+        V(mutex); 
+    }
+    else 
+    { 
+        push(C, id); 
+        V(mutex); 
+        P(espera[id]); 
+    }
+
+    // Verificar si hay botellas
+    if (botellas == 0) {
+        V(pedido);  // Pedir reposición
+        P(ok);      // Esperar que termine
+    }
+    
+    // Tomar botella
+    botellas--;
+    
+    // Liberar siguiente o dejar libre
+    P(mutex);
+    if (empty(C)) 
+        libre = true;
+    else 
+    { 
+        pop(C, aux); 
+        V(espera[aux]); 
+    }
+    V(mutex);
+}
+
+Process Repositor
+{
+    while(true) {
+        P(pedido);      // Esperar pedido
+        botellas = 20;  // Reponer
+        V(ok);          // Avisar que terminé
+    }    
+}

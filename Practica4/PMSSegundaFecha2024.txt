@@ -1,0 +1,39 @@
+{*Resolver con PASAJES DE MENSAJES SINCRÓNICOS (PMS) el siguiente problema. 
+Una casa se calefacciona por medio de una caldera con un cronotermostato. 
+El cronotermostato toma la temperatura del ambiente cada 1 minuto: 
+si es superior a 21 grados le avisa a la caldera que se debe apagar y espera la respuesta, 
+si es menos a 19 grados le avisa a la caldera que debe prenderse y espera la respuesta. 
+Cuando la caldera recibe un aviso del cronotermostato, si debe cambiar su estado  
+realiza acción pedida (“si está prendida y le indican que debe apagarse” o está apagada y 
+le indican que debe prenderse”), y en cualquier caso le confirma al cronotermostato que se resolvió el pedido.
+Existen las funciones prender() y apagar() llamadas por la caldera que simulan dicho accionar,
+y la función tomarTemperatura() llamada por el cronotermostato que simula dicha acción; 
+los procesos nunca terminan su ejecución.*}
+
+
+
+
+process Cronotermostato{
+    int temp;
+    while(true){
+        temp=tomarTemperatura();
+        if(temp>21){Caldera!Apagar();
+                    Caldera?Respuesta();} //Los pongo 2 veces, porque no quiero esperar respuesta si no mande nada
+        else if(temp<19){Caldera!Prender();
+                        Caldera?Respuesta();}
+        delay(60)//siempre debe esperar los 60 segs, tambien en el caso de que temp sea 19,20,21, espera los 60 segs y vueve a medir;
+    }
+}
+
+process Caldera{
+    boolean prendida=false;
+    do Cronotermostato?Apagar() -> if(prendida){
+                                    apagar();
+                                    prendida=false;}
+                                    Cronotermostato!Respuesta();
+     Cronotermostato?Prender() -> if (not prendida) {
+                                    prender();
+                                    prendida=true;}
+                                    Cronotermostato!Respuesta();
+    od
+}

@@ -1,0 +1,15 @@
+{*Realice una solución concurrente de grano grueso (utilizando <> y/o <await B; S>) para el
+siguiente problema. Dado un numero N verifique cuantas veces aparece ese número en un
+arreglo de longitud M. Escriba las condiciones que considere necesarias. *}
+
+array vector[0..M-1];
+int total=0;
+int N=...;//numero a buscar
+
+process verificador[id:0..M-1]
+{
+    if(vector[id]==N)
+    {
+        <total=total+1>
+    }
+}

@@ -1,0 +1,247 @@
+{*
+CONSIDERACIONES PARA RESOLVER LOS EJERCICIOS:
+Los monitores utilizan el protocolo signal and continue.
+A una variable condition SÓLO pueden aplicársele las operaciones SIGNAL,
+SIGNALALL y WAIT.
+NO puede utilizarse el wait con prioridades.
+NO se puede utilizar ninguna operación que determine la cantidad de procesos
+encolados en una variable condition o si está vacía.
+La única forma de comunicar datos entre monitores o entre un proceso y un monitor
+es por medio de invocaciones al procedimiento del monitor del cual se quieren
+obtener (o enviar) los datos.
+No existen variables globales.
+En todos los ejercicios debe maximizarse la concurrencia.
+En todos los ejercicios debe aprovecharse al máximo la característica de exclusión
+mutua que brindan los monitores.
+Debe evitarse hacer busy waiting.
+En todos los ejercicios el tiempo debe representarse con la función delay
+
+2. Existen N personas que deben fotocopiar un documento cada una. Resolver cada ítem
+usando monitores:
+
+
+a) Implemente una solución suponiendo que existe una única fotocopiadora compartida
+por todas las personas, y las mismas la deben usar de a una persona a la vez, sin
+importar el orden. Existe una función Fotocopiar() que simula el uso de la fotocopiadora.
+Sólo se deben usar los procesos que representan a las Personas (y los monitores que sean
+necesarios).
+
+process Persona[id:0..N-1]
+{
+    usar();
+}
+
+Monitor Fotocopiadora
+{
+    procedure usar()
+    {    
+        Fotocopiar();
+    }
+}
+
+
+b) Modifique la solución de (a) para el caso en que se deba respetar el orden de llegada.
+
+process Persona[id:0..N-1]
+{
+    Fotocopiadora.Usar();
+    Fotocopiar();
+    Fotocopiadora.DejarDeUsar();
+}
+
+Monitor Fotocopiadora {
+    bool libre = true;
+    cond espera;
+    int esperando=0;
+    procedure Usar()
+    {
+        if (libre==false){
+            esperando++;
+            wait(espera);
+        }
+        else libre=false;
+    }
+    procedure DejarDeUsar()
+    {
+        if(esperando>0){
+        esperando--;
+        signal(espera);
+        }
+        else libre=true;
+    }
+}
+
+c) Modifique la solución de (b) para el caso en que se deba dar prioridad de acuerdo a la
+edad de cada persona (cuando la fotocopiadora está libre la debe usar la persona de
+mayor edad entre las que estén esperando para usarla).
+
+process Persona[id: 0..N-1] {
+    int edad = ...;
+    Fotocopiadora.Usar(id, edad);
+    Fotocopiar();
+    Fotocopiadora.DejarDeUsar();
+}
+
+Monitor Fotocopiadora {
+    bool libre = true;
+    cond espera[N];
+    int esperando=0;
+    colaOrdenada C;
+    procedure Usar(edad:in int,idP:in int)
+    {
+        if (libre==false){
+            esperando++;
+            insertar(C, (edad, idP));
+            wait(espera[idP]);
+        } else {
+            libre = false;
+        }
+    }
+    
+    procedure DejarDeUsar() {
+        if (esperando > 0) {
+            int edadDescarte, idAux;
+            sacar(C, (edadDescarte, idAux));
+            esperando--;
+            signal(espera[idAux]);
+        }else {
+            libre = true;
+        }
+    }
+}
+
+d) Modifique la solución de (a) para el caso en que se deba respetar estrictamente el orden
+dado por el identificador del proceso (la persona X no puede usar la fotocopiadora
+hasta que no haya terminado de usarla la persona X-1).
+
+process Persona[id: 0..N-1] {
+    Fotocopiadora.Usar(id);
+}
+
+Monitor Fotocopiadora {
+    cond espera[N];
+    bool puedoPasar[N] = ([0] true, [1..N-1] false);
+    
+    procedure Usar(idP: in int) {
+        if (!puedoPasar[idP]) {
+            wait(espera[idP]);
+        }
+        Fotocopiar();
+        puedoPasar[idP] = false;  // Ya usé, no puedo volver a pasar
+        if (idP < N-1) {          // Si no soy el último
+            puedoPasar[idP+1] = true;
+            signal(espera[idP+1]);
+        }
+    }
+}
+
+e) Modifique la solución de (b) para el caso en que además haya un Empleado que le indica
+a cada persona cuando debe usar la fotocopiadora.
+
+process Persona[id: 0..N-1] {
+    Fotocopiadora.Pedido(id,foto);
+    Fotocopiar(foto);
+    Fotocopiadora.Terminar();
+}
+
+process Empleado {
+    while (true) {
+        Fotocopiadora.Siguiente();
+    }
+}
+
+Monitor Fotocopiadora {
+    Cola C;
+    Cond esperaPersona[N];
+    Cond hayPedido;
+    Cond fotocopiadoraLibre;
+    int libres=10;
+    bool fotocopiadoraLibres[N] = ([N] true);
+    int QueImpresora[N];
+    
+    procedure Pedido(idP: in int, foto: out int) {
+        push(C, idP);
+        signal(hayPedido);
+        wait(esperaPersona[idP]);
+        foto=QueImpresora[idP];
+    }
+    
+    procedure Siguiente() {
+        if (empty(C)) {
+            wait(hayPedido);
+        }
+        int idP;
+        pop(C, idP);
+        if (libres==0) {
+            wait(fotocopiadoraLibre);
+        }
+        while(!fotocopiadoraLibres[fotoLibre])fotoLibre++;
+        fotocopiadoraLibres[fotoLibre]=false;
+        QueImpresora[idP]=fotoLibre;
+        signal(esperaPersona[idP]);
+    }
+    
+    procedure Terminar(foto:in int) {
+        fotocopiadoraLibres[foto] = true;
+        signal(fotocopiadoraLibre);
+    }
+}
+
+f) Modificar la solución (e) para el caso en que sean 10 fotocopiadoras. El empleado le
+indica a la persona cuando puede usar una fotocopiadora, y cual debe usar. *}
+
+process Persona[id: 0..N-1] {
+    int foto;
+    Fotocopiadora.Pedido(id, foto);
+    Fotocopiar(foto);
+    Fotocopiadora.Terminar(foto);
+}
+
+process Empleado {
+    while (true) {
+        Fotocopiadora.Siguiente();
+    }
+}
+
+Monitor Fotocopiadora {
+    Cola C;
+    Cond esperaPersona[N];
+    Cond hayPedido;
+    Cond fotocopiadoraLibre;
+    int libres = 10;
+    bool fotocopiadoraLibres[10] = ([0..9] true);
+    int QueImpresora[N];
+    
+    procedure Pedido(idP: in int, foto: out int) {
+        push(C, idP);
+        signal(hayPedido);
+        wait(esperaPersona[idP]);
+        foto = QueImpresora[idP];
+    }
+    
+    procedure Siguiente() {
+        if (empty(C)) {
+            wait(hayPedido);
+        }
+        int idP;
+        pop(C, idP);
+        if (libres == 0) {
+            wait(fotocopiadoraLibre);
+        }
+        int fotoLibre = 0;
+        while (!fotocopiadoraLibres[fotoLibre]) {
+            fotoLibre++;
+        }
+        fotocopiadoraLibres[fotoLibre] = false;
+        libres--;
+        QueImpresora[idP] = fotoLibre;
+        signal(esperaPersona[idP]);
+    }
+    
+    procedure Terminar(foto: in int) {
+        fotocopiadoraLibres[foto] = true;
+        libres++;
+        signal(fotocopiadoraLibre);
+    }
+}
+

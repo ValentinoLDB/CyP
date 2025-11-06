@@ -1,0 +1,35 @@
+{*En una montaña hay 30 escaladores que en una parte de la subida deben
+utilizar un único paso de a uno a la vez y de acuerdo al orden de llegada al
+mismo.*}
+
+cola c;
+sem mutex = 1, espera[30] = ([30] 0);
+boolean libre = true;
+
+Process Escalador[id: 0..29]
+{
+    int aux;
+    -- llega al paso
+    P(mutex);
+    if (libre) 
+    { 
+        libre = false; 
+        V(mutex); 
+    }
+    else 
+    { 
+        push(C, id); 
+        V(mutex); 
+        P(espera[id]); 
+    };
+    //Usa el paso con Exclusión Mutua
+    P(mutex);
+    if (empty(C)) 
+        libre = true
+    else 
+    { 
+        pop(C, aux); 
+        V(espera[aux]); 
+    };
+    V(mutex);
+}

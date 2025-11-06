@@ -1,0 +1,40 @@
+{*Resolver con SENTENCIAS AWAIT (<> y/o <await B; S>) el siguiente problema. En un
+examen final hay P alumnos y 3 profesores. Cuando todos los alumnos han llegado comienza
+el examen. Cada alumno resuelve su examen, lo entrega y espera a que alguno de los
+profesores lo corrija y le indique la nota. Los profesores corrigen los exámenes respetando
+el orden en que los alumnos van entregando.*}
+
+
+int cant=0;
+boolean inicio=false;
+cola<text,int> C;
+int notas[0..P-1]=[-1,...,-1];
+boolean fin=false;
+process Alumno[id:0..P-1]
+{
+    <cant = cant + 1> //sumo que llegue
+    <await inicio> //espero a que me digan de arrancar
+    examen=resolverExamen();
+    <C.push(examen,id)>; //entrego
+    <await notas[id] != -1>; //espero a que me den la nota
+}
+//CONSULTAR ESTE
+process Profesor[id:0..2]
+{
+    int idA;
+    text examen;
+    
+    <await cant==P>;
+    <if (inicio==false) {inicio=true;cant=0}>//esto lo van a intentar hacer los 3, pero solo uno va a poder
+    while(cant < P)
+    {
+        <await (not empty(C)) or fin>;
+        if (not fin)
+        {
+            <C.pop(examen,idA)>;
+            int nota=corregirExamen(examen);
+            notas[idA]=nota;
+            <cant=cant + 1; if (cant == P) fin = true>;
+        }
+    }
+}

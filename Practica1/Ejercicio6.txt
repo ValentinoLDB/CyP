@@ -1,0 +1,49 @@
+{* Dada la siguiente solución para el Problema de la Sección Crítica entre dos procesos
+(suponiendo que tanto SC como SNC son segmentos de código finitos, es decir que terminan
+en algún momento), indicar si cumple con las 4 condiciones requeridas:*}
+
+int turno = 1;
+
+Process SC1::
+{
+    while (true)
+    {
+        while (turno == 2) skip;
+        SC;
+        turno = 2;
+        SNC;
+    }
+}
+
+Process SC2::
+{
+    while (true)
+    {
+        while (turno == 1) skip;
+        SC;
+        turno = 1;
+        SNC;
+    }
+}
+
+Análisis de las 4 condiciones:
+1. Exclusión Mutua ✅ CUMPLE
+Solo un proceso puede estar en SC a la vez
+Si SC1 está en SC, entonces turno = 1, por lo que SC2 está esperando en while (turno == 1)
+Si SC2 está en SC, entonces turno = 2, por lo que SC1 está esperando en while (turno == 2)
+Imposible que ambos estén en SC simultáneamente
+2. Progreso ❌ NO CUMPLE
+Problema: Si un proceso no quiere entrar a SC, el otro se queda bloqueado
+Escenario: SC1 entra a SC, sale, pone turno = 2, y luego se queda en SNC por mucho tiempo
+SC2 puede entrar, salir, poner turno = 1, pero si SC1 sigue en SNC y no quiere entrar a SC, SC2 se queda esperando eternamente
+No hay progreso independiente
+3. Espera Limitada ❌ NO CUMPLE
+Un proceso puede esperar indefinidamente si el otro no coopera
+La espera depende completamente del comportamiento del otro proceso
+No hay límite en el tiempo de espera
+4. Eficiencia ❌ NO CUMPLE
+Los procesos hacen busy waiting con while (turno == X) skip
+Consumen CPU innecesariamente mientras esperan
+Muy ineficiente en términos de recursos
+Conclusión:
+Este algoritmo solo cumple con Exclusión Mutua pero falla en las otras 3 condiciones. Es un ejemplo clásico de por qué la alternancia estricta no es una buena solución para sección crítica.

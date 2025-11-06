@@ -1,0 +1,61 @@
+{*
+CONSIDERACIONES PARA RESOLVER LOS EJERCICIOS DE PMA:
+ Los canales son compartidos por todos los procesos.
+ Cada canal es una cola de mensajes, por lo tanto el primer mensaje encolado es el
+primero en ser atendido.
+ Por ser pasaje de mensajes asincrónico el send no bloquea al emisor.
+ Se puede usar la sentencia empty para saber si hay algún mensaje en el canal, pero no
+se puede consultar por la cantidad de mensajes encolados.
+ Se puede utilizar el if/do no determinístico donde cada opción es una condición
+boolena donde se puede preguntar por variables locales y/o por empty de canales.
+ if (cond 1) -> Acciones 1;
+  (cond 2) -> Acciones 2;
+ ….
+  (cond N) -> Acciones N;
+ end if
+ De todas las opciones cuya condición sea Verdadera elige una en forma no
+determinística y ejecuta las acciones correspondientes. Si ninguna es verdadera sale
+del if/do si hacer nada.
+ Se debe tratar de evitar hacer busy waiting (sólo hacerlo si no hay otra opción).
+ En todos los ejercicios el tiempo debe representarse con la función delay. 
+
+
+Resolver con PASAJE DE MENSAJES ASINCRÓNICOS (PMA) el siguiente problema.
+En una oficina hay un empleado para atender a N personas que vienen a realizar un trámite. 
+El empleado atiende a las personas en orden según la prioridad (ALTA, MEDIA, BAJA). 
+La persona debe esperar el resultado del trámite para retirarse.
+Nota: cada persona conoce su prioridad; existe la función resolverTrámite(solicitud) 
+que simula que el empleado resuelve el trámite de una persona.; no se puede hacer Busy Waiting.*}
+
+chan ALTA(int,text);
+chan MEDIA(int,text);
+chan BAJA(int,text);
+chan pedido();
+chan Resultados[N](text);
+
+process Persona[id:0..N-1]{
+    text tramite:'...';
+    text prioridad:'...';
+    text resultado;
+
+    if (prioridad ='ALTA'){
+        send ALTA(id,tramite);
+    }else if(prioridad='MEDIA'){
+        send MEDIA(id,tramite);
+    }else send BAJA(id,tramite);
+    send pedido();
+    receive Resultados[id](resultado);
+}
+
+process Empleado{
+    text respuesta;
+    for int i: 1..N {
+        receive pedido();
+        if(not empty(ALTA))->receive ALTA(idP,tramite);
+         if((not empty MEDIA) and(empty (ALTA)))-> receive MEDIA(idP,tramite); 
+         if((not empty BAJA) and (empty (MEDIA)) and (empty (ALTA))-> receive BAJA(idP,tramite);
+        respuesta=resolverTrámite(tramite);
+        send Resultados[idP](respuesta);
+    }
+}
+

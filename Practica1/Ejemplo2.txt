@@ -1,0 +1,14 @@
+{*Se tiene un salón con cuatro puertas por donde entran los alumnos a un examen.
+Cada puerta lleva la cuenta de los que entraron por ella y a su vez se lleva la
+cuenta del total de personas en el salón.*}
+
+int Total = 0;
+Process Puerta[id: 0..3]
+{ 
+    int Parcial = 0;
+    while (true) {
+        //esperar llegada
+        Parcial = Parcial + 1;
+        <Total= Total+ 1>;
+    }
+}

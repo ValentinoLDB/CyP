@@ -1,0 +1,25 @@
+{*A una cerealera van T camiones a descargarse trigo y M camiones a descargar maíz. Sólo hay
+lugar para que 7 camiones a la vez descarguen pero no pueden ser más de 5 del mismo tipo
+de cereal. Nota: sólo se pueden usar procesos que representen a los camiones. *}
+
+sem lugar=7;
+sem trigo=5;
+sem maiz=5;
+
+process CamionT[id:0..T-1]
+{
+    P(trigo);    // Primero verifico si puedo descargar trigo
+    P(lugar);    // Luego tomo un lugar general
+    //descarga
+    V(lugar);
+    V(trigo);
+}
+
+process CamionM[id:0..M-1]
+{
+    P(maiz);     // Primero verifico si puedo descargar maíz
+    P(lugar);    // Luego tomo un lugar general
+    //descarga
+    V(lugar);
+    V(maiz);
+}

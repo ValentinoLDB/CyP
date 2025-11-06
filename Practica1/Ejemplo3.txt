@@ -1,0 +1,27 @@
+{*Hay un docente que les debe tomar examen oral a 30 alumnos (de a uno a la vez)
+  de acuerdo al orden dado por el Identificador del proceso*}
+
+int Actual = -1; 
+bool Listo = False, Ok = false;
+
+Process Alumno [id: 0..29]
+{
+    <await (Actual == id)>;
+    Ok = true;
+    //Rinde el examen
+    <await (Listo)>;
+    Listo = false;
+}
+
+Process Docente
+{
+    for i = 0..29
+    {
+        Actual = i;
+        <await (Ok)>; 
+        Ok = false;
+        //Toma el examen
+        Listo = true;
+        <await (not Listo)>;
+    }
+}

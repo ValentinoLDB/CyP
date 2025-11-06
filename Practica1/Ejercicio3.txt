@@ -1,0 +1,16 @@
+{*Realice una solución concurrente de grano grueso (utilizando <> y/o <await B; S>) para el
+siguiente problema. Un sistema operativo mantiene 5 instancias de un recurso almacenadas
+en una cola, cuando un proceso necesita usar una instancia del recurso la saca de la cola, la
+usa y cuando termina de usarla la vuelve a depositar*}
+
+Cola<instancia> instancias;
+
+Process Proceso[id: 0..N-1] {
+    instancia i;
+
+    while (true) {
+        <await not empty(instancias); i := instancias.pop()>;
+        // usar instancia i
+        <instancias.push(i)>;
+    }
+}

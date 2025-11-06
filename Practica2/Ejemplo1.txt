@@ -1,0 +1,18 @@
+{*Hay C chicos y hay una bolsa con caramelos que nunca se vacía. Los chico de a
+UNO van sacando de a UN caramelo y lo comen. Los chicos deben llevar la
+cuenta de cuantos caramelos se han tomado de la bolsa.*}
+
+int cant = 0;
+sem mutex = 1;
+
+Process Chico[id: 0..C-1]
+{
+    while (true)
+    {
+        P(mutex);
+        -- tomar caramelo
+        cant = cant + 1;
+        V(mutex);
+        -- comer caramelo
+    }
+}

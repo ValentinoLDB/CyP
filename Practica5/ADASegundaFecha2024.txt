@@ -1,0 +1,86 @@
+{*Resolver con ADA el siguiente problema. 
+Se debe calcular el valor promedio de un vector de 1.000.000 números enteros 
+distribuido entre 10 procesos Worker (cada Worker tiene un vector de 100.000 números). 
+Además, hay un Coordinador que realiza el cálculo de este promedio.
+Nota: maximizar la concurrencia; este cálculo se hace una sola vez.*}
+
+procedure Promedio is
+    Task Coordinador is
+        entry PromedioWorker(prom:in float);
+    end Coordinador;
+    Task type Worker;
+    arrWorker=array(1..10) of Worker;
+    Task body Worker is
+        vector:array(1..100000) of integer;
+        tot:integer;
+        promedio:float;
+    begin
+        //interpreto que ya tengo el vector inicializado no?
+        tot:=0;
+        for i in 1..100000 loop
+            tot:= tot + vector(i);
+        end loop;
+        promedio= tot/100000;
+        Coordinador.PromedioWorker(promedio);
+    end worker;
+
+    task body Coordinador is
+        sumaPromedios:float;
+        PromedioTotal:float;
+    begin
+        sumaPromedios:=0;
+        for i in 1..10 loop
+            accept PromedioWorker(prom:in float);
+                sumaPromedios:=sumaPromedios+prom;
+            end PromedioWorker;
+        end loop;
+        PromedioTotal:=sumaPromedios/10;
+    end Coordinador;
+
+    begin
+        null
+    end.
+---------------------------------------------------------------------------------------------------
+//solucion donde el coordinador le pasa un vector de 100k al worker
+
+procedure Promedio is
+    Task Coordinador is
+        entry PromedioWorker(prom:in float);
+        entry DameMiVector(vector:out array(1..100000) of integer);
+    end Coordinador;
+    Task type Worker;
+    arrWorker=array(1..10) of Worker;
+    Task body Worker is
+        vec:array(1..100000) of integer;
+        tot:integer;
+        promedio:float;
+    begin
+        Coordinador.DameMiVector(vec);
+        tot:=0;
+        for i in 1..100000 loop
+            tot:= tot + vector(i);
+        end loop;
+        promedio= tot/100000;
+        Coordinador.PromedioWorker(promedio);
+    end worker;
+
+    task body Coordinador is
+        sumaPromedios:float;
+        PromedioTotal:float;
+    begin
+        sumaPromedios:=0;
+        for i in 1..20 loop
+            SELECT accept PromedioWorker(prom:in float);
+                    sumaPromedios:=sumaPromedios+prom;
+                    end PromedioWorker;
+            OR accept DameMiVector(vector:out array(1..100000) of integer)
+                    vector:=tomar100kYAvanzar(vectorTot);//basicamente tomo 100k avanzo(1 a 100k), entonces el proximo toma(101k a 200k) y asi 
+                    end DameMiVector;
+            end SELECT;
+       end loop;
+        PromedioTotal:=sumaPromedios/10;
+    end Coordinador;
+
+    begin
+        null
+    end.

@@ -1,0 +1,40 @@
+{*Existen N personas que desean utilizar un cajero automático. En este segundo
+caso se debe tener en cuenta el orden de llegada de las personas, dando prioridad a personas ancianas. 
+Suponga que hay una función UsarCajero() que simula el uso del cajero.*}
+
+Monitor Cajero {
+    bool libre = true;
+    cond espera[N];
+    int idAux, esperando = 0;
+    colaOrdenada fila;
+
+    Procedure Pasar(idP, edad: in int) {
+        if (not libre) {
+            insertar(fila, idP, edad);
+            esperando++;
+            wait(espera[idP]);
+        }
+        else {
+            libre = false;
+        }
+    }
+
+    Procedure Salir() {
+        if (esperando > 0) {
+            esperando--;
+            sacar(fila, idAux);
+            signal(espera[idAux]);
+        }
+        else {
+            libre = true;
+        }
+    }
+}
+
+Process Persona [id: 0..N-1] {
+    bool edad = ….;
+
+    Cajero.Pasar(id, edad);
+    UsarCajero();
+    Cajero.Salir();
+}

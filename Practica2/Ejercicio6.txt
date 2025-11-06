@@ -1,0 +1,96 @@
+{*Una empresa de turismo posee 4 combis con capacidad para 25 personas cada una y UN
+vendedor que vende los pasajes a los clientes de acuerdo al orden de llegada. Hay C clientes
+que al llegar intentan comprar un pasaje para una combi en particular (el cliente conoce este
+dato); si aún hay lugar en la combi seleccionada se le da el pasaje y se dirige hacia la combi;
+en caso contrario se retira. Cada combi espera a que suban los 25 pasajeros, luego realiza el
+viaje, y cuando llega al destino deja bajar a todos los pasajeros. Nota: maximizar la
+concurrencia; suponga que para cada combi al menos 25 clientes intentarán comprar pasaje.*}
+
+sem mutex = 1;
+sem pedido = 0;
+sem llamado[C] = ([C] 0);
+sem darDatos = 0;
+sem respuesta[C] = ([C] 0);    // Individual para cada cliente
+sem subirCombi[4] = ([4] 0);   // Para coordinar subida
+sem bajar[4] = ([4] 0);        // Para coordinar bajada
+int ocupados[4] = ([4] 0);     
+sem partida[4] = ([4] 0);
+cola colaClientes;             // Cola de IDs
+int combiDeseada[C];           // Qué combi quiere cada cliente
+boolean aceptado[C];           // Si fue aceptado o no
+
+Process Cliente[id: 0..C-1]
+{
+    int miCombi = ...; // La combi que quiero (0-3)
+    
+    // Llegar y encolarse
+    P(mutex); 
+    push(colaClientes, id); 
+    V(mutex);
+    V(pedido); // Avisar que llegué
+    
+    // Esperar a ser llamado
+    P(llamado[id]);
+    
+    // Proveer datos
+    combiDeseada[id] = miCombi;
+    V(darDatos);
+    
+    // Esperar respuesta
+    P(respuesta[id]);
+    
+    // Ver si fui aceptado
+    if(aceptado[id]) {
+        // Subir a la combi
+        V(subirCombi[miCombi]);
+        
+        // Esperar llegada al destino
+        P(bajar[miCombi]);
+    }
+    // Si no fui aceptado, simplemente me voy
+}
+
+Process Vendedor
+{
+    int idC, combiRequerida;
+    while(true) {
+        P(pedido); // espero a que haya alguien
+        P(mutex); 
+        pop(colaClientes, idC); 
+        V(mutex); // lo saco de la cola
+        V(llamado[idC]); // lo llamo
+        P(darDatos); 
+        combiRequerida = combiDeseada[idC]; // espero a que me pase sus datos
+        
+        // evaluo su situacion
+        if(ocupados[combiRequerida] < 25) {
+            aceptado[idC] = true;
+            ocupados[combiRequerida]++;
+        }
+        else {
+            aceptado[idC] = false;
+        }
+        V(respuesta[idC]); // se la informo
+    }
+}
+
+Process Combi[id: 0..3]  // Solo hay 4 combis (0-3)
+{
+    while(true) {  // La combi debe funcionar indefinidamente
+        // Esperar a que suban los 25 pasajeros
+        for i = 1 to 25 {
+            P(subirCombi[id]);
+        }
+        
+        // Realizar el viaje
+        delay(HS);
+        
+        // Avisar que llegaron al destino
+        for i = 1 to 25 {
+            V(bajar[id]);
+        }
+        
+        // Resetear contador para el próximo viaje
+        ocupados[id] = 0;
+    }
+}

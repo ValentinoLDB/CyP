@@ -1,0 +1,79 @@
+{*En un banco hay 3 empleados. Y hay N clientes que deben ser atendidos por
+uno de ellos (cualquiera) de acuerdo al orden de llegada. Cuando uno de los
+empleados lo atiende el cliente le entrega los papeles y espera el resultado*}
+
+Monitor Banco {
+    cola elibres;
+    cond esperaC;
+    int esperando = 0, cantLibres = 0;
+
+    Procedure Llegada(idE: out int) {
+        if (cantLibres == 0) {
+            esperando++;
+            wait(esperaC);
+        }
+        else {
+            cantLibres--;
+        }
+        pop(elibres, idE);
+    }
+
+    Procedure Próximo(idE: in int) {
+        push(elibres, idE);
+        if (esperando > 0) {
+            esperando--;
+            signal(esperaC);
+        }
+        else {
+            cantLibres++;
+        }
+    }
+}
+
+Monitor Escritorio[id: 0..2] {
+    cond vcCliente, vcEmpleado;
+    text datos, resultados;
+    boolean listo = false;
+
+    Procedure Atención(D: in text; R: out text) {
+        datos = D;
+        listo = true;
+        signal(vcEmpleado);
+        wait(vcCliente);
+        R = resultados;
+        signal(vcEmpleado);
+    }
+
+    Procedure Esperardatos(D: out text) {
+        if (not listo) {
+            wait(vcEmpleado);
+        }
+        D = datos;
+    }
+
+    Procedure EnviarResultados(R: in text) {
+        resultados = R;
+        signal(vcCliente);
+        wait(vcEmpleado);
+        listo = false;
+    }
+}
+
+Process Cliente[id: 0..N-1] {
+    int idE;
+    text papel, res;
+
+    Banco.llegada(idE);
+    Escritorio[idE].atención(papel, res);
+}
+
+Process Empleado[id: 0..2] {
+    text datos;
+
+    while (true) {
+        Banco.próximo(id);
+        Escritorio[id].esperarDatos(datos);
+        res = resolver solicitud en base a datos;
+        Escritorio[id].enviarResultado(res);
+    }
+}

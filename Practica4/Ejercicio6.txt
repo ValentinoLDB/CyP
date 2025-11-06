@@ -1,0 +1,43 @@
+/*En un laboratorio de genética veterinaria hay 3 empleados. El primero de ellos se encarga
+de preparar las muestras de ADN lo más rápido posible; el segundo toma cada muestra de
+ADN preparada y arma el set de análisis que se deben realizar con ella y espera el resultado
+para archivarlo y continuar trabajando; el tercer empleado se encarga de realizar el análisis y
+devolverle el resultado al segundo empleado.*/
+
+process Empleado1{
+    texto muestra
+    while(true){
+        muestra= //preparar muestra de ADN
+        Admin!muestras(muestra);
+    }
+}
+
+process Admin{
+    cola buffer;
+    texto m;
+    do Empleado1?muestras(m) --> push(buffer,m);
+    □ not empty(buffer);Empleado2?pedido() --> Empleado2!muestras(pop(buffer));
+    od
+}
+
+process Empleado2{
+    texto m,Resultado,Set;
+    cola Archivos
+    while(true){
+        Admin!pedido();
+        Admin?muestras(m);
+        Set= //armar set de analisis
+        Empleado3!Sets(Set);
+        Empleado3?Resultados(Resultado);
+        push(Archivos,Resultado)
+    }
+}
+
+process Empleado3{
+    texto Set,Resultado;
+    while(true){
+        Empleado2?Sets(Set)//recibir set de analisis de 2
+        Resultado= //hacer analisis y generar resultado
+        Empleado2!Resultados(Resultado)//enviar resultado a 2
+    }
+}

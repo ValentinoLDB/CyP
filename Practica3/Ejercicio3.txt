@@ -1,0 +1,46 @@
+{*3. En un corralón de materiales hay un empleado que debe atender a N clientes de acuerdo al
+orden de llegada. Cuando un cliente es llamado por el empleado para ser atendido, le da una
+lista con los productos que comprará, y espera a que el empleado le entregue el
+comprobante de la compra realizada.*}
+
+process Cliente[id: 0..N-1] {
+    text lista = ...;
+    text comprobante;
+    Corralon.Atencion(id, lista, comprobante);
+}
+
+process Empleado {
+    while (true) {
+        int idC;
+        text lista;
+        Corralon.Siguiente(idC, lista);
+        text comprobante = Costear(lista);
+        Corralon.EntregarComprobante(idC, comprobante);
+    }
+}
+
+Monitor Corralon {
+    cola C;
+    cond hayAlguienEsperando;
+    cond espera[N];  // ← CLAVE: Array de conditions
+    text Comprobantes[N];
+
+    procedure Atencion(idC: in int, lista: in text, comprobante: out text) {
+        push(C, (idC, lista));
+        signal(hayAlguienEsperando);
+        wait(espera[idC]);  // ← Espera en su condition específica
+        comprobante = Comprobantes[idC];
+    }
+
+    procedure Siguiente(idC: out int, lista: out text) {
+        if (empty(C)) {
+            wait(hayAlguienEsperando);
+        }
+        pop(C, (idC, lista));  // ← Sintaxis correcta del pop
+    }
+
+    procedure EntregarComprobante(idC: in int, comprobante: in text) {
+        Comprobantes[idC] = comprobante;  // ← Nombre correcto
+        signal(espera[idC]);  // ← Signal a cliente específico
+    }
+}

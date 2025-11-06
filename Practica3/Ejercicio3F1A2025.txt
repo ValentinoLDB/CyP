@@ -1,0 +1,38 @@
+Resolver con MONITORES el siguiente problema.
+En un puente con capacidad para un solo vehículo a la vez hay A autos que deben pasar.
+Los vehículos pueden ser regulares o prioritarios (por ejemplo, las ambulancias), y deben pasar por el puente de acuerdo con el orden de llegada, pero dando prioridad a los vehículos “Prioritarios”.
+Nota: los únicos procesos que se pueden usar son los que representen a los vehículos; suponga que existe una función PasarPuente() que simula que el vehículo está pasando por el puente;
+suponga que existe una función TipoVehículo() que devuelve si el vehículo es prioritario o regular.
+
+
+
+Monitor Puente{
+    boolean libre = true; int esperando=0,sig; ColaEspecial C; text tipo;
+    cond espera[A];
+    procedure Pasar(id,miTipo){
+        if(not libre){
+            esperando++;
+            Agregar(C,(id,miTipo));
+            wait(espera[id]);
+        }
+        else
+            libre=false;
+    }
+
+    procedure Dejar(){
+        if (esperando>0){
+            esperando--;
+            sacar(C,(sig,tipo));
+            signal(espera[sig]);
+        }
+        else
+            libre=true;
+    }
+}
+
+process Vehiculo[id:0..A-1]{
+    text miTipo=TipoVehículo();
+    Puente.Pasar(id,miTipo);
+    PasarPuente();
+    Puente.Dejar();
+}

@@ -1,0 +1,184 @@
+Resolver con SEMÁFOROS el siguiente problema.
+En un supermercado hay 2 cajas para cobrar a los C clientes, una para quienes llevan menos de 20 productos y otra para el resto.
+En cada caja hay un empleado para cobrar a los clientes correspondientes de acuerdo con el orden de llegada.
+Nota: maximizar la concurrencia; suponga que existe la función Atender() que simula la atención por parte del empleado;
+el empleado no puede atender a un cliente hasta que no se haya ido el anterior.
+
+
+sem mutex[2]=([2] 1);                     // Un mutex por cada cola (máxima concurrencia)
+Cola C[2];
+sem aviso[2]=([2] 0 );
+sem atendido[C]=([C] 0 );
+sem adios[2]=([2] 0 );
+
+
+process Cliente[id:0..C-1]{
+    int cantProd , i;
+    //tomarProductos
+    cantProd = ...;                         // Corregido: usar = en lugar de ='...'
+
+    if(cantProd < 20) i = 0;                // Corregido: cantProd en lugar de cant
+    else i = 1;
+
+    P(mutex[i]); push(C[i],id); V(mutex[i]); // Usar mutex específico para cada cola
+    V(aviso[i]);                            // avisar que me encole en la caja
+    P(atendido[id]);                        // esperar a que me hayan terminado de atender
+    V(adios[i]);                            // avisar que me voy
+}
+
+process Empleado[id:0..1]{
+    int idC;                                // Declarar la variable idC
+    while(true){
+        P(aviso[id]);                       // esperar a que haya alguien en la cola
+        P(mutex[id]); pop(C[id],idC); V(mutex[id]); // Usar mutex específico y corregir C[id]
+        Atender();
+        V(atendido[idC]);                   // Corregido: añadir punto y coma
+        P(adios[id]);                       // Corregido: añadir punto y coma
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// Semáforos para el coordinador
+sem llegada = 0;                      // Cliente llegó
+sem asignacion[C] = ([C] 0);         // Coordinador asigna caja
+sem mutex = 1;                       // Protección de datos compartidos
+
+// Semáforos para las cajas
+sem hayClientes[2] = ([2] 0);        // Avisos a empleados
+sem atencion[C] = ([C] 0);           // Permisos individuales
+sem termino[2] = ([2] 0);            // Aviso de que cliente terminó
+
+// Estructuras de datos
+cola colaLlegada;                    // Cola de clientes que llegan
+cola colas[2];                       // Colas para cada caja
+int productos[C];                    // Productos de cada cliente
+int cajaAsignada[C];                 // Qué caja se asignó a cada cliente
+boolean libre[2] = ([2] true);      // Estado de las cajas
+
+Process Cliente[id: 0..C-1]
+{
+    int misProductos = ...; // Cantidad de productos que lleva
+    
+    // Llegar al supermercado
+    P(mutex);
+    productos[id] = misProductos;
+    push(colaLlegada, id);
+    V(mutex);
+    V(llegada); // Avisar al coordinador
+    
+    // Esperar asignación de caja
+    P(asignacion[id]);
+    int miCaja = cajaAsignada[id];
+    
+    // Esperar a ser atendido
+    P(atencion[id]);
+    
+    // Ser atendido
+    // (El empleado ejecuta Atender())
+    
+    // Avisar que terminé
+    V(termino[miCaja]);
+}
+
+Process Coordinador
+{
+    int idCliente, caja;
+    while(true) {
+        // Esperar que llegue un cliente
+        P(llegada);
+        
+        // Sacar cliente de la cola de llegada
+        P(mutex);
+        pop(colaLlegada, idCliente);
+        V(mutex);
+        
+        // Determinar caja según productos
+        if(productos[idCliente] < 20) {
+            caja = 0; // Caja 1
+        }
+        else {
+            caja = 1; // Caja 2
+        }
+        
+        // Asignar cliente a la caja correspondiente
+        P(mutex);
+        cajaAsignada[idCliente] = caja;
+        push(colas[caja], idCliente);
+        V(mutex);
+        
+        // Avisar al empleado correspondiente
+        V(hayClientes[caja]);
+        
+        // Informar al cliente su asignación
+        V(asignacion[idCliente]);
+    }
+}
+
+Process Empleado[id: 0..1] // id: 0 = caja1, id: 1 = caja2
+{
+    int idCliente;
+    while(true) {
+        // Esperar que llegue un cliente a mi caja
+        P(hayClientes[id]);
+        
+        // Esperar que mi caja esté libre
+        P(mutex);
+        while(!libre[id]) {
+            V(mutex);
+            // Esperar un poco y revisar de nuevo
+            P(mutex);
+        }
+        libre[id] = false;
+        pop(colas[id], idCliente);
+        V(mutex);
+        
+        // Dar permiso al cliente para ser atendido
+        V(atencion[idCliente]);
+        
+        // Atender al cliente
+        Atender();
+        
+        // Esperar que el cliente se vaya
+        P(termino[id]);
+        
+        // Liberar la caja
+        P(mutex);
+        libre[id] = true;
+        V(mutex);
+    }
+}

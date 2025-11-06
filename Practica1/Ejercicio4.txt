@@ -1,0 +1,83 @@
+{*En cada ítem debe realizar una solución concurrente de grano grueso (utilizando <> y/o
+<await B; S>) para el siguiente problema, teniendo en cuenta las condiciones indicadas en el
+item. Existen N personas que deben imprimir un trabajo cada una.
+a) Implemente una solución suponiendo que existe una única impresora compartida por
+todas las personas, y las mismas la deben usar de a una persona a la vez, sin importar el
+orden. Existe una función Imprimir(documento) llamada por la persona que simula el uso
+de la impresora. Sólo se deben usar los procesos que representan a las Personas.*}
+
+boolean libre=true;
+process Persona[id:0..N-1]
+{
+    <await libre; libre=false>;//hasta que este libre, lo esta , lo tomo y digo que ya no está
+    Imprimir(documento);
+    libre = true;//nadie mas lo puede modificar, no hace falta <>
+}
+
+b) Modifique la solución de (a) para el caso en que se deba respetar el orden de llegada.
+cola<int> C;
+Siguiente= -1;
+process Persona[id:0..N-1]
+{
+    <if (Siguiente = -1) Siguiente = id //soy el unico
+        else C.push(id)>; //me meto a la cola
+    <await (Siguiente == id)>; //hasta que siguiente no sea yo
+    Imprimir(documento);
+    <if (empty(C)) Siguiente = -1 //salgo y no hay nadie
+        else Siguiente = C.pop()>; //pibe pasa vos
+}
+
+c) Modifique la solución de (b) para el caso en que se deba respetar el orden de llegada pero
+dando prioridad de acuerdo a la edad de cada persona (cuando la impresora está libre la
+debe usar la persona de mayor edad entre las que hayan solicitado su uso).
+siguiente=-1;
+colaEspecial C;
+process Persona[id:0..N-1]
+{
+    edad=...;
+    <if (siguiente = -1) siguiente=id//soy el unico
+        else Agregar(C,edad,id)>;//me meto a la cola dependiendo mi edad
+    <await (siguiente == id)>;//hasta que siguiente no sea yo
+    Imprimir(documento);
+    <if (empty(C)) siguiente = -1 //salgo y no hay nadie
+        else Sacar(C,siguiente)>; //pibe pasa
+}
+
+d) Modifique la solución de (a) para el caso en que se deba respetar estrictamente el orden
+dado por el identificador del proceso (la persona X no puede usar la impresora hasta que
+no haya terminado de usarla la persona X-1).
+
+int Actual = 0; 
+
+Process Persona [id: 0..N-1]
+{
+    <await (Actual == id)>;//espero hasta que sea mi id
+    Imprimir(documento);
+    Actual=Actual + 1; //solamente hay uno a la vez que puede estar en esta instancia
+}
+
+e) Modifique la solución de (c) para el caso en que además hay un proceso Coordinador que
+le indica a cada persona cuando puede usar la impresora. 
+
+colaEspecial C;
+boolean permiso[0..N-1] = [false,...,false];
+
+process Persona[id:0..N-1]
+{
+    edad=...;
+    <Agregar(C,edad,id)>;//me meto a la cola dependiendo mi edad
+    <await permiso[id]>;//hasta que no me de permiso el coordinador
+    Imprimir(documento);
+    permiso[id] = false;
+}
+
+process Coordinador
+{
+    int siguiente; //La hice local respecto a C, ya que solo la usa el Coordinador
+    while(true){
+        <await not empty(C)> //Espero que haya alguien esperando
+        Sacar(C,siguiente); //Saco de la cola al siguiente
+        permiso[siguiente]=boolean; //Le doy permiso a este
+        <await (permiso[siguiente] == false)>; //Espero hasta que me avise que termino
+    }
+}

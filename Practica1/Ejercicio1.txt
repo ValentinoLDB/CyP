@@ -1,0 +1,38 @@
+1. Para el siguiente programa concurrente suponga que todas las variables están inicializadas en
+0 antes de empezar. Indique cual/es de las siguientes opciones son verdaderas:
+a) En algún caso el valor de x al terminar el programa es 56.
+b) En algún caso el valor de x al terminar el programa es 22.
+c) En algún caso el valor de x al terminar el programa es 23.
+P1::
+ If (x = 0) then
+ y:= 4*2;
+ x:= y + 2;
+P2::
+ If (x > 0) then
+ x:= x + 1;
+P3::
+ x:= (x*3) + (x*2) + 1; 
+
+P1::
+ 1:If (x = 0) then
+ 2:y:= 4*2;
+ 3:x:= y + 2;
+P2::
+ 4:If (x > 0) then
+ 5:x:= x + 1;
+P3::
+ 6:x:= (x*3) + (x*2) + 1;
+
+preguntandole al queridisimo chat me dijo que hay 60 combinaciones posibles, claramente no las voy a hacer, pruebo con 5 y estamos.
+123456
+1:si 2:y=8 3 x=10 4:si 5:x:11 6:x=56 
+123645
+1:si 2:y=8 3 x=10 6:x=51 4:si 5:x=52
+456123
+4:no 5:no entra 6:x=1 1:no 2:no entra 3:no entra
+645123
+6:x=1 4:si 5:x=2,1:no todo lo demas no entra
+164253
+1:si 6:x=1 4:si 2:y=8 x=1 5:x=2 3:x=10 
+
+La unica valida con estas combinaciones es la A

@@ -1,0 +1,44 @@
+{*Hay C chicos y hay una bolsa con caramelos limitada a N caramelos
+administrada por UNA abuela. Cuando todos los chicos han llegado llaman a
+la abuela, y a partir de ese momento ella N veces selecciona un chico
+aleatoriamente y lo deja pasar a tomar un caramelo*}
+
+int contador = 0; 
+bool seguir = true;
+sem mutex = 1, espera_abuela = 0, barrera = 0, espera_chicos[C] = ([C] 0), listo = 0;
+
+Process Chico[id: 0..C-1]
+{
+    int i;
+    P(mutex);
+    contador = contador + 1;
+    if (contador == C)
+    {
+        for i = 1..C → V(barrera);
+        V(espera_abuela);
+    }
+    V(mutex);
+    P(barrera);
+    P(espera_chicos[id]);
+    while (seguir)
+    {
+        --tomar caramelo
+        V(listo);
+        --comer caramelo
+        P(espera_chicos[id]);
+    }
+}
+
+Process Abuela
+{
+    int i, aux;
+    P(espera_abuela);
+    for i = 1..N
+    {
+        aux = (rand mod C);
+        V(espera_chicos[aux]);
+        P(listo);
+    }
+    seguir = false;
+    for aux = 0..C-1 → V(espera_chicos[aux]);
+}

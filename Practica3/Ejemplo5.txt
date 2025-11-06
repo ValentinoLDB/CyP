@@ -1,0 +1,35 @@
+{*Se debe simular un partido de fútbol 11. Cuando los 22 jugadores llegaron a la
+cancha juegan durante 90 minutos y luego todos se retiran.*}
+
+Monitor Cancha {
+    int cant = 0;
+    cond espera, inicio;
+
+    Procedure llegada() {
+        cant++;
+        if (cant == 22) {
+            signal(inicio);
+        }
+        wait(espera);
+    }
+
+    Procedure Iniciar() {
+        if (cant < 22) {
+            wait(inicio);
+        }
+    }
+
+    Procedure Terminar() {
+        signal_all(espera);
+    }
+}
+
+Process Jugador[id: 0..21] {
+    Cancha.llegada();
+}
+
+Process Partido {
+    Cancha.Iniciar();
+    delay(90minutos); //se juega el partido
+    Cancha.Terminar();
+}

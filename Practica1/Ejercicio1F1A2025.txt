@@ -1,0 +1,29 @@
+{*Resolver con SENTENCIAS AWAIT (<> y/o <await B; S;>) el siguiente problema.
+Se debe realizar el producto escalar de dos vectores compartidos A y B de 1000 números 
+(como se muestra en la fórmula r = ∑₀⁹⁹⁹ A[i] × B[i]), utilizando 5 procesos Worker.
+Al terminar todos los procesos deben guardarse en una variable local el resultado final r.
+Nota: maximizar concurrencia; únicamente se pueden usar los 5 procesos Worker.*}
+
+MI SOLUCION:
+int A[0..999], B[0..999];  // Vectores de entrada
+int resultado = 0;         // Resultado final compartido
+int terminados=0;
+
+Process Worker[id: 0..4]
+{
+    int inicio, fin, suma_parcial = 0;
+    int r;
+    // Cada worker calcula su rango de índices
+    inicio = id * 200;           // Worker 0: 0-199, Worker 1: 200-399, etc.
+    fin = (id + 1) * 200 - 1;    // Worker 0: 0-199, Worker 1: 200-399, etc.
+    
+    // Calcula su parte del producto escalar
+    for i = inicio to fin
+    {
+        suma_parcial = suma_parcial + (A[i] * B[i]);
+    }
+    <resultado= resultado + suma_parcial>;
+    <terminados=terminados + 1>;
+    <await(terminados==5)>;
+    r = resultado;
+}

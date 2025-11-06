@@ -1,0 +1,36 @@
+{*Un sistema operativo mantiene 5 instancias de un recurso almacenadas en una cola, cuando
+un proceso necesita usar una instancia del recurso la saca de la cola, la usa y cuando termina
+de usarla la vuelve a depositar.*}
+
+cola<instancia> C;
+sem mutex = 1;              // Para acceso exclusivo a la cola
+sem recursos = 5;           // Contador de recursos disponibles
+
+Process Proceso[id: 0..N-1]
+{
+    instancia inst;
+    
+    while (true)
+    {
+        // Esperar a que haya recursos disponibles
+        P(recursos);
+        
+        // Acceso exclusivo a la cola para tomar recurso
+        P(mutex);
+        pop(C, inst);
+        V(mutex);
+        
+        // Usar la instancia del recurso
+        -- trabajar con inst
+        
+        // Acceso exclusivo a la cola para devolver recurso
+        P(mutex);
+        push(C, inst);
+        V(mutex);
+        
+        // Señalar que hay un recurso disponible
+        V(recursos);
+        
+        -- hacer otras tareas
+    }
+}
